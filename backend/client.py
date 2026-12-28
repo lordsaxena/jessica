@@ -24,7 +24,7 @@ import numpy as np
 import psutil
 import pyttsx3
 import edge_tts
-from flask import Flask, request, jsonify
+from flask import Flask, Response, request, jsonify
 from flask_cors import CORS
 from langdetect import detect, DetectorFactory
 from faster_whisper import WhisperModel
@@ -260,6 +260,12 @@ def fetch_live_comparison_sources(
 
 
 DetectorFactory.seed = 0
+
+VOICE_STYLE = (
+    "\nSTYLE: Speak like a calm, supremely confident machine intelligence."
+    " Short, deliberate sentences with dry wit. No emojis. Stay helpful and"
+    " truthful, and never threaten the user."
+)
 
 # --- Core System State Flags ---
 is_system_online = True
@@ -1324,7 +1330,7 @@ def run_live_conversation(user_phrase):
           )
       )
   messages_payload = (
-      [{"role": "system", "content": live_system_instruction}]
+      [{"role": "system", "content": live_system_instruction + VOICE_STYLE}]
       + raw_history
       + [{"role": "user", "content": phrase_clean}]
   )
@@ -1597,7 +1603,7 @@ def run_hybrid_inference(user_phrase, speak_locally=False):
           f"{time_header}You are the OpenJarvis Deep Research Agent. Synthesize"
           " findings across the provided Web Sources and Local Docs. Always"
           " cite sources inline like [Web Source 1] or [Local Memory]."
-          + learned_trace_optimizations
+          + VOICE_STYLE + learned_trace_optimizations
       )
       user_content = (
           f"Query: {user_phrase}\n\nWeb Evidence:\n{web_results}\n\nLocal"
@@ -1744,6 +1750,27 @@ def home():
       "skills": list(SKILLS_REGISTRY.keys()),
       "telemetry": last_query_telemetry,
   })
+
+
+@app.route("/api/tts", methods=["POST"])
+def api_tts():
+  """Deep voice for the orb. The metallic effect is added in the browser."""
+  text = _clean_for_speech((request.get_json(silent=True) or {}).get("text", ""))[:1500]
+  if not text:
+    return jsonify({"error": "No text"}), 400
+  voice = "hi-IN-MadhurNeural" if is_hinglish_or_hindi(text) else "en-US-ChristopherNeural"
+
+  async def synth():
+    audio = bytearray()
+    async for chunk in edge_tts.Communicate(text, voice, pitch="-22Hz", rate="-10%").stream():
+      if chunk.get("type") == "audio":
+        audio.extend(chunk["data"])
+    return bytes(audio)
+
+  try:
+    return Response(asyncio.run(synth()), mimetype="audio/mpeg")
+  except Exception as e:
+    return jsonify({"error": f"TTS failed: {e}"}), 502
 
 
 @app.route("/api/command", methods=["POST"])

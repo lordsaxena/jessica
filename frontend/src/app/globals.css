@@ -13,7 +13,7 @@ body {
   background: #000;
   color: #cfeeff;
   overflow: hidden;
-  font-family: Consolas, "Courier New", ui-monospace, monospace;
+  font-family: 'JetBrains Mono', monospace;
 }
 
 *,
@@ -175,4 +175,10 @@ body {
   letter-spacing: 0.1em;
   color: #7fe9ff;
   background: rgba(0, 0, 0, 0.6);
+}
+button,
+input,
+pre,
+code {
+  font-family: 'JetBrains Mono', monospace !important;
 }

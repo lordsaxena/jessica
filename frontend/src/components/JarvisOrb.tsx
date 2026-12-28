@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createOrbScene, type OrbSceneApi } from "@/lib/orbScene";
+import { createOrbScene, voiceLevel, type OrbSceneApi } from "@/lib/orbScene";
 import { HandTracker, type TrackerStatus } from "@/lib/handTracker";
 import ReactMarkdown from "react-markdown";
 import { Copy, Check, Image as ImageIcon, Cpu, Zap, Activity, Sparkles } from "lucide-react";
@@ -58,6 +58,41 @@ const MODE_LABEL: Record<TrackerStatus["mode"], string> = {
 };
 
 // --- Single-Source Browser Narration: Strictly Female (Kalpana / Zira) ---
+// Adds a metallic ring to the voice and feeds its loudness to the orb.
+let fxContext: AudioContext | null = null;
+async function applyRobotFx(audio: HTMLAudioElement) {
+  const ctx = (fxContext ??= new AudioContext());
+  await ctx.resume();
+  if (ctx.state !== "running") return; // autoplay blocked: play the plain voice
+  const source = ctx.createMediaElementSource(audio);
+  const bass = new BiquadFilterNode(ctx, { type: "lowshelf", frequency: 220, gain: 7 });
+  const delay = new DelayNode(ctx, { delayTime: 0.012 });
+  const feedback = new GainNode(ctx, { gain: 0.45 });
+  const wet = new GainNode(ctx, { gain: 0.5 });
+  const analyser = new AnalyserNode(ctx, { fftSize: 512 });
+  source.connect(bass);
+  bass.connect(analyser);
+  bass.connect(delay);
+  delay.connect(feedback).connect(delay);
+  delay.connect(wet).connect(analyser);
+  analyser.connect(ctx.destination);
+
+  const data = new Uint8Array(analyser.fftSize);
+  const tick = () => {
+    if (audio.paused || audio.ended) {
+      voiceLevel.value = 0;
+      source.disconnect();
+      analyser.disconnect();
+      return;
+    }
+    analyser.getByteTimeDomainData(data);
+    const rms = Math.sqrt(data.reduce((sum, x) => sum + ((x - 128) / 128) ** 2, 0) / data.length);
+    voiceLevel.value = Math.min(1, rms * 4);
+    requestAnimationFrame(tick);
+  };
+  audio.addEventListener("playing", tick, { once: true });
+}
+
 function speakInBrowser(text: string, onEnd?: () => void) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
     onEnd?.();
@@ -328,14 +363,15 @@ export default function JARVISOrb() {
       audioUrl = URL.createObjectURL(await response.blob());
       audio.src = audioUrl;
       currentAudioRef.current = audio;
+      await applyRobotFx(audio);
       await new Promise<void>((resolve, reject) => {
         audio.onended = () => resolve();
-        audio.onerror = () => reject(new Error("ElevenLabs audio playback failed."));
+        audio.onerror = () => reject(new Error("Voice audio playback failed."));
         audio.play().catch(reject);
       });
-      setVoiceStatus("VOICE: ELEVENLABS");
+      setVoiceStatus("VOICE: SYNTHETIC");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "ElevenLabs is unavailable.";
+      const message = error instanceof Error ? error.message : "Voice service is unavailable.";
       setVoiceStatus(`VOICE FALLBACK: ${message}`);
       speakInBrowser(text, onEnd);
       return;
