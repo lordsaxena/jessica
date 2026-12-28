@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: jessica-backend
+    runtime: docker
+    plan: 2c-4g
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/status
+    disk:
+      name: jessica-data
+      mountPath: /var/data
+      sizeGB: 20
+    envVars:
+      - key: FAST_MODEL
+        value: qwen2.5:0.5b
+      - key: SMART_MODEL
+        value: qwen2.5:1.5b
+      - key: OLLAMA_MODELS
+        value: /var/data/ollama
+      - key: HF_HOME
+        value: /var/data/hf-cache
+      - key: JESSICA_DB_FILE
+        value: /var/data/jessica_memory.db
+      - key: JESSICA_API_KEY
+        generateValue: true
+
+  - type: web
+    name: jessica-frontend
+    runtime: node
+    rootDir: frontend
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NEXT_PUBLIC_API_BASE
+        value: https://jessica-backend.onrender.com
+      - key: NEXT_PUBLIC_API_KEY_REQUIRED
+        value: "true"

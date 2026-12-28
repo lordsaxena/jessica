@@ -1,0 +1,14 @@
+beautifulsoup4>=4.12,<5
+ddgs>=9,<10
+edge-tts>=7,<8
+faster-whisper>=1.1,<2
+Flask>=3,<4
+Flask-Cors>=5,<6
+langdetect>=1.0.9,<2
+numpy>=1.26,<2
+ollama>=0.4,<1
+opencv-python-headless>=4.10,<5
+psutil>=6,<8
+pyttsx3>=2.98,<3
+requests>=2.32,<3
+tzdata>=2024.1

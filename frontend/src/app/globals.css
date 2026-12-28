@@ -1,0 +1,178 @@
+/* =====================================================================
+   J.E.S.S.I.C.A. UI  -  paste at the VERY BOTTOM of src/app/globals.css
+   (later rules win, so this overrides any older versions of these classes)
+   ===================================================================== */
+
+/* ---------- PART A: the look (always paste this) ---------- */
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #000;
+  color: #cfeeff;
+  overflow: hidden;
+  font-family: Consolas, "Courier New", ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* full-screen WebGL canvas holder */
+.orb-root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(circle at 50% 50%, #031418 0%, #02070b 55%, #000 100%);
+}
+.orb-root canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* CRT-style overlays that sit on top of the orb */
+.overlay-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.7) 100%);
+}
+.overlay-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.overlay-scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.22) 3px,
+    rgba(0, 0, 0, 0) 4px
+  );
+}
+
+/* HUD basics: panels don't block the orb, buttons stay clickable */
+.hud {
+  position: fixed;
+  z-index: 15;
+  pointer-events: none;
+}
+.hud button,
+.hud .camera-panel {
+  pointer-events: auto;
+}
+
+.hud-title {
+  top: 12px;
+  left: 40px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.38em;
+  white-space: nowrap;
+}
+
+/* right-hand control column */
+.hud-controls {
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 280px;
+}
+.hud-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* neon buttons (border + text colour are set inline per button) */
+.hud-btn {
+  background: rgba(4, 10, 32, 0.82);
+  border: 2px solid #1e6fff;
+  color: #4da3ff;
+  border-radius: 6px;
+  padding: 11px 22px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: filter 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+.hud-btn:hover {
+  filter: brightness(1.3);
+  box-shadow: 0 0 14px currentColor;
+}
+.hud-btn:active {
+  transform: scale(0.97);
+}
+
+.hud-error {
+  color: #ff6b6b;
+  font-size: 12px;
+  margin-bottom: 8px;
+  text-align: right;
+}
+
+/* ---------- PART B: gesture camera preview ----------
+   Paste ONLY if your gesture preview is unstyled/missing.
+   If the hand skeleton looks mirrored vs the video, delete the
+   transform: scaleX(-1) line on .camera-overlay.                */
+
+.camera-panel {
+  display: none;
+  position: relative;
+  width: 208px;
+  height: 156px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border: 1px solid #0a4a7a;
+  border-radius: 6px;
+  background: #000;
+}
+.camera-panel.visible {
+  display: block;
+}
+.camera-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.camera-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(-1);
+}
+.camera-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 3px 6px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: #7fe9ff;
+  background: rgba(0, 0, 0, 0.6);
+}
